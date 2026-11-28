@@ -359,3 +359,21 @@ def test_a_declaration_whose_facts_changed_no_longer_authorizes_old_receipts(tmp
         gate(path, None, stricter).authorize(receipt, intent())
 
     assert states(path) == ["approved"]
+
+
+@pytest.mark.parametrize("registry_aware", [False, True])
+def test_only_the_gate_can_consume_a_gated_receipt(tmp_path: Path, registry_aware: bool) -> None:
+    path = tmp_path / "gate.db"
+    receipt = gate(path, Verifier()).approve_change(intent(), evidence_ref="evidence-1")
+    store = SqliteP5ApprovalStore(str(path))
+    other: P5ApprovalAuthority = P5ApprovalAuthority(signing_key=KEY, store=store, clock=lambda: NOW)
+    if registry_aware:  # a sibling subclass is no better than the base authority
+        from phylax.model_launch_approval import ModelLaunchApprovalAuthority
+
+        other = ModelLaunchApprovalAuthority(signing_key=KEY, store=store, clock=lambda: NOW)
+
+    with pytest.raises(ValueError, match="human gate"):
+        other.consume(receipt, intent())
+
+    assert states(path) == ["approved"]
+    assert gate(path).authorize(receipt, intent()).intent == intent()

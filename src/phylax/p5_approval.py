@@ -527,6 +527,8 @@ class SqliteP5ApprovalStore:
 class P5ApprovalAuthority:
     """Strict P5 approval authority with no legacy boolean approval path."""
 
+    _consumes_gated_actions = False  # only phylax.human_gate checks the registry such a receipt needs
+
     def __init__(self, *, signing_key: bytes, store: P5ApprovalStore, clock: Callable[[], datetime] | None = None, preview_ttl: timedelta = _DEFAULT_PREVIEW_TTL, default_human_duration_seconds: int = _DEFAULT_HUMAN_DURATION_SECONDS, max_issuance_duration_seconds: int = _MAX_ISSUANCE_DURATION_SECONDS) -> None:
         """Initialise strict approval policy and validate fixed safety bounds."""
         if not signing_key:
@@ -600,6 +602,8 @@ class P5ApprovalAuthority:
 
     def consume(self, receipt: P5ApprovalReceipt, intent: P5ApprovalIntent) -> P5ApprovalDecision:
         """Verify exact canonical claims and consume a receipt once, fail-closed."""
+        if intent.action.startswith(_GATED_PREFIX) and not self._consumes_gated_actions:
+            raise ValueError("a gated receipt is consumed only by the human gate")
         payload = self._verified_payload(receipt, intent=intent)
         self._validate_claims(payload, receipt, intent)
         stored = self._store.consume(

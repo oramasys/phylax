@@ -36,6 +36,7 @@ The consuming domain declares its actions. Phylax holds no domain meaning.
 | Closed methods | a typed phrase, a click or a bearer token cannot be expressed |
 | Money and law | accept only `webauthn.user-verified` or `operator.signed-assertion` |
 | Once | one durable receipt, consumed atomically; one ceremony approves one change |
+| One door | only the gate consumes a `gate.` receipt, so the registry check cannot be skipped |
 | Short-lived | at most 300 seconds, and never past the request's own deadline |
 | Deny by default | no verifier means nothing can be approved |
 

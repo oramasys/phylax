@@ -224,6 +224,8 @@ class HumanEvidenceVerifier(Protocol):
 class HumanGate(P5ApprovalAuthority):
     """Approve a declared change after verified human evidence, then authorize it exactly once."""
 
+    _consumes_gated_actions = True  # consume() below checks the declaration first
+
     def __init__(
         self, *, signing_key: bytes, store: P5ApprovalStore, registry: GatedActionRegistry,
         verifier: HumanEvidenceVerifier | None = None, clock: Callable[[], datetime] | None = None,
