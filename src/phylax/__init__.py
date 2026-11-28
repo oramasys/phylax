@@ -91,6 +91,7 @@ from .human_gate import (
     HumanGateRefused,
     VerifiedHumanEvidence,
 )
+from .human_gate_github import GitHubCeremonyHumanVerifier, gate_approval_body
 
 __all__ = [
     "EvidenceMethod",
@@ -102,6 +103,8 @@ __all__ = [
     "HumanGateIntent",
     "HumanGateRefused",
     "VerifiedHumanEvidence",
+    "GitHubCeremonyHumanVerifier",
+    "gate_approval_body",
     "CompositionError",
     "DispatchIssuerSigner",
     "FileSeedProvider",
