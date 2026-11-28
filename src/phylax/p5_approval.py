@@ -23,6 +23,7 @@ from typing import Callable, Iterator, Protocol
 from .sqlite_wal import enable_wal
 
 _DOMAIN = b"phylax-p5-swarm-approval-v1\x00"
+_GATED_PREFIX = "gate."  # owned by phylax.human_gate; never previewed or approved here
 _DEFAULT_PREVIEW_TTL = timedelta(minutes=5)
 _DEFAULT_HUMAN_DURATION_SECONDS = 5_400
 _MAX_ISSUANCE_DURATION_SECONDS = 9_900
@@ -498,6 +499,9 @@ class SqliteP5ApprovalStore:
             if str(intent_data.get("action", "")).startswith("model.launch"):
                 from .model_launch_approval import ModelLaunchIntent
                 intent_type = ModelLaunchIntent
+            elif str(intent_data.get("action", "")).startswith(_GATED_PREFIX):
+                from .human_gate import HumanGateIntent
+                intent_type = HumanGateIntent
             intent = intent_type(
                 operator_principal=intent_data["operator_principal"],
                 canonical_preview_json=intent_data["canonical_preview_json"],
@@ -546,6 +550,8 @@ class P5ApprovalAuthority:
         """Mint and persist a preview; no caller boolean can bypass this step."""
         if intent.action.startswith("model.launch"):
             raise ValueError("model approval requires verified human evidence before creation")
+        if intent.action.startswith(_GATED_PREFIX):
+            raise ValueError("a gated action requires verified human evidence before creation")
         now = self._now()
         preview = P5ApprovalPreview(token_urlsafe(24), intent, now + self._preview_ttl)
         self._store.put(preview)
@@ -563,6 +569,8 @@ class P5ApprovalAuthority:
                 "a longer-lived decision requires a fresh P5 HITL approval"
             )
         stored = self._require_live_preview(preview_id)
+        if stored.preview.intent.action.startswith(_GATED_PREFIX):
+            raise ValueError("a gated action is approved only with verified human evidence")
         now = self._now()
         receipt = self._make_receipt(stored.preview, operator_evidence_ref, duration, now)
         if not self._store.approve(
