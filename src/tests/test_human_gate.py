@@ -377,3 +377,22 @@ def test_only_the_gate_can_consume_a_gated_receipt(tmp_path: Path, registry_awar
 
     assert states(path) == ["approved"]
     assert gate(path).authorize(receipt, intent()).intent == intent()
+
+
+def test_a_review_time_no_calendar_can_hold_is_refused_when_the_change_is_built() -> None:
+    with pytest.raises(ValueError, match="out of range"):
+        intent(review_expires_at=10**20)
+
+
+def test_a_verifier_whose_method_the_action_refuses_is_never_asked(tmp_path: Path) -> None:
+    class Ceremony(Verifier):
+        method = EvidenceMethod.GITHUB_CEREMONY
+
+        def verify(self, requested, evidence_ref):
+            raise AssertionError("the one-use ceremony was spent")
+
+    path = tmp_path / "gate.db"
+
+    with pytest.raises(HumanGateRefused, match="does not accept"):
+        gate(path, Ceremony()).approve_change(intent(), evidence_ref="evidence-1")
+    assert states(path) == []

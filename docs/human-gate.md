@@ -32,6 +32,8 @@ The consuming domain declares its actions. Phylax holds no domain meaning.
 | Closed set | an undeclared action, or facts other than those declared, is refused before anyone is asked and again at consume |
 | What you see is what you sign | flat, single-line, printable facts; the summary lists every signed value; the challenge digest binds action, operator and values |
 | Exact change only | changed facts, target, request or action never spend the receipt |
+| Shown literally | the GitHub approval comment puts every signed line in an indented code block, so no value can hide another |
+| No wasted ceremony | a verifier that declares a method the action refuses is never asked |
 | Human evidence first | no pending preview and no approval by string, through this gate or the older P5 authority |
 | Closed methods | a typed phrase, a click or a bearer token cannot be expressed |
 | Money and law | accept only `webauthn.user-verified` or `operator.signed-assertion` |

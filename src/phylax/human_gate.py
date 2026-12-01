@@ -152,7 +152,11 @@ class HumanGateIntent(P5ApprovalIntent):
             raise ValueError("the change must use canonical JSON with exactly its four fields")
         _text(payload["request_id"], "request_id")
         _text(payload["target"], "target")
-        _require_positive_int(payload["review_expires_at"], "review_expires_at")
+        review_at = _require_positive_int(payload["review_expires_at"], "review_expires_at")
+        try:
+            datetime.fromtimestamp(review_at, tz=UTC)
+        except (OverflowError, OSError, ValueError):
+            raise ValueError("review_expires_at is out of range") from None
         facts = payload["facts"]
         if not isinstance(facts, dict) or not facts:
             raise ValueError("the change must state its facts")
@@ -214,7 +218,11 @@ class VerifiedHumanEvidence:
 
 
 class HumanEvidenceVerifier(Protocol):
-    """Authenticate an operator's ceremony and bind it to this exact change."""
+    """Authenticate an operator's ceremony and bind it to this exact change.
+
+    A verifier with one fixed method also declares it as ``method``: the gate then refuses an action that does not
+    accept it before the one-use ceremony is spent. The evidence is checked again after verification either way.
+    """
 
     def verify(self, intent: HumanGateIntent, evidence_ref: str) -> VerifiedHumanEvidence:
         """Return fresh, single-use ceremony facts, or raise."""
@@ -259,6 +267,9 @@ class HumanGate(P5ApprovalAuthority):
             raise HumanGateRefused("no human-evidence verifier is configured")
         if not isinstance(evidence_ref, str) or not evidence_ref.strip():
             raise HumanGateRefused("human evidence is required")
+        declared_method = getattr(self._verifier, "method", None)
+        if declared_method is not None and declared_method not in action.accepted_methods:
+            raise HumanGateRefused("this action does not accept that evidence method")
         try:
             evidence = self._verifier.verify(intent, evidence_ref)
         except Exception:
