@@ -15,7 +15,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Final
+from typing import ClassVar, Final
 
 from .github_device_approval import _resolve_gh, _run, verify_comment_ceremony
 from .human_gate import EvidenceMethod, HumanGateIntent, VerifiedHumanEvidence
@@ -27,13 +27,20 @@ ASSURANCE_LINE: Final = (
 
 
 def gate_approval_body(intent: HumanGateIntent) -> str:
-    """Render the exact comment the operator must post for this change."""
-    return "\n".join((SCHEMA, ASSURANCE_LINE, intent.human_summary())) + "\n"
+    """Render the exact comment the operator must post for this change.
+
+    Every signed value sits in an indented code block, which GitHub shows literally: no value can open an HTML
+    comment, start markup or close the block and so hide a fact from the operator.
+    """
+    shown = ("    " + line for line in intent.human_summary().split("\n"))
+    return "\n".join((SCHEMA, ASSURANCE_LINE, "", *shown)) + "\n"
 
 
 @dataclass(frozen=True, slots=True)
 class GitHubCeremonyHumanVerifier:
     """Verify a fresh isolated-gh login plus the exact unedited comment for one change."""
+
+    method: ClassVar[EvidenceMethod] = EvidenceMethod.GITHUB_CEREMONY
 
     config_dir: Path
     repository: str
@@ -59,7 +66,7 @@ class GitHubCeremonyHumanVerifier:
             approval_id="github-ceremony:" + hashlib.sha256(evidence_ref.encode("utf-8")).hexdigest(),
             operator_principal=proof.principal,
             challenge_digest=intent.challenge_digest(),
-            method=EvidenceMethod.GITHUB_CEREMONY,
+            method=self.method,
             evidence_ref=evidence_ref,
             approved_at=proof.approved_at,
             expires_at=proof.expires_at,

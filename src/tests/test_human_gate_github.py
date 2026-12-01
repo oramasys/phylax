@@ -96,7 +96,7 @@ def test_the_comment_states_the_change_and_how_weak_the_proof_is() -> None:
     body = gate_approval_body(change())
 
     assert "not an independently attested MFA claim" in body
-    assert change().human_summary() in body
+    assert "\n".join("    " + line for line in change().human_summary().split("\n")) in body
 
 
 def test_a_comment_for_a_different_change_approves_nothing(tmp_path: Path) -> None:
@@ -120,3 +120,21 @@ def test_one_login_cannot_be_used_twice(tmp_path: Path) -> None:
 
     with pytest.raises(HumanGateRefused):
         gate.approve_change(change(commits=4), evidence_ref=EVIDENCE)
+
+
+def test_no_signed_value_can_hide_text_from_the_operator() -> None:
+    """GitHub shows an indented block literally: no value can open a comment or close the block."""
+    hostile = HumanGateIntent.request(
+        "operator-a", REWRITE, request_id="``` -->", target="acme/control <!--",
+        facts={"branch": "<details><summary>", "commits": 3}, review_expires_at=int(NOW.timestamp()) + 300,
+    )
+
+    lines = gate_approval_body(hostile).split("\n")
+
+    assert lines[2] == "" and lines[-1] == ""
+    assert lines[3:-1] == ["    " + line for line in hostile.human_summary().split("\n")]
+    assert not any(mark in line for line in lines[:2] for mark in ("<", "`"))
+
+
+def test_the_github_verifier_declares_the_method_it_reports() -> None:
+    assert GitHubCeremonyHumanVerifier.method is EvidenceMethod.GITHUB_CEREMONY
