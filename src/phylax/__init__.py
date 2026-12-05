@@ -80,8 +80,31 @@ from .p5_approval import (
     P5ApprovalStore,
     SqliteP5ApprovalStore,
 )
+from .human_gate import (
+    EvidenceMethod,
+    GateClass,
+    GatedAction,
+    GatedActionRegistry,
+    HumanEvidenceVerifier,
+    HumanGate,
+    HumanGateIntent,
+    HumanGateRefused,
+    VerifiedHumanEvidence,
+)
+from .human_gate_github import GitHubCeremonyHumanVerifier, gate_approval_body
 
 __all__ = [
+    "EvidenceMethod",
+    "GateClass",
+    "GatedAction",
+    "GatedActionRegistry",
+    "HumanEvidenceVerifier",
+    "HumanGate",
+    "HumanGateIntent",
+    "HumanGateRefused",
+    "VerifiedHumanEvidence",
+    "GitHubCeremonyHumanVerifier",
+    "gate_approval_body",
     "CompositionError",
     "DispatchIssuerSigner",
     "FileSeedProvider",
