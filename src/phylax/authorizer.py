@@ -7,7 +7,6 @@ from datetime import UTC, datetime, timedelta
 from secrets import token_urlsafe
 
 from .contracts import (
-    ArtifactRef,
     CompileDecision,
     CompileRequest,
     PrincipalVerifier,
