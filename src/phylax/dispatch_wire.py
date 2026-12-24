@@ -12,6 +12,7 @@ import hashlib
 import json
 import re
 from datetime import UTC, datetime
+from itertools import pairwise
 from typing import Final, Mapping
 
 from nacl import exceptions as nacl_exceptions
@@ -301,7 +302,7 @@ def validate_cascade_body(body: Mapping[str, object]) -> None:
         raise WireError("grant_ids must be an array")
     for grant_id in grant_ids:
         validate_identifier("grant_ids element", grant_id)
-    if any(earlier >= later for earlier, later in zip(grant_ids, grant_ids[1:])):
+    if any(earlier >= later for earlier, later in pairwise(grant_ids)):
         raise WireError("grant_ids must be strictly ascending and duplicate-free")
     version = body["issuer_authority_version"]
     if isinstance(version, bool) or not isinstance(version, int) or not 1 <= version <= MAX_SAFE_INTEGER:
