@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from secrets import token_urlsafe
-from typing import Callable, Final, Protocol
+from typing import Callable, Final
 
 from nacl.bindings import crypto_sign_BYTES
 
@@ -18,7 +18,6 @@ from .adjustment_grant import (
     RotatingIssuerKeyring,
     _EFFECT_GRANT_DOMAIN,
     _FUTURE_ISSUANCE_SKEW,
-    _MAX_SAFE_INTEGER,
     _b64decode,
     _canonical_bytes,
     _parse_timestamp,
@@ -29,7 +28,7 @@ from .adjustment_grant import (
     _verify_message,
 )
 from .grant_store import SqliteGrantAuthorityStore
-from .p5_approval import P5ApprovalAuthority, P5ApprovalDecision, P5ApprovalIntent, P5ApprovalReceipt
+from .p5_approval import P5ApprovalAuthority, P5ApprovalIntent
 
 _SCHEMA_VERSION: Final = 2
 _PURPOSE: Final = "effect"
